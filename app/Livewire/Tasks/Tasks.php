@@ -2,12 +2,14 @@
 
 namespace App\Livewire\Tasks;
 
+use App\Events\CreateTask;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class Tasks extends Component
@@ -16,12 +18,12 @@ class Tasks extends Component
     public string $description = '';
     public Collection $selectAvailableUser;
     public string $userSelect = '';
-   // public Tasks $tasks;
+    public  $tasks=[];
 
     public function mount()
     {
         $this->selectAvailableUser = User::where('role', 'user')->get();
-
+        $this->loadTasks();
 
     }
 
@@ -36,14 +38,16 @@ class Tasks extends Component
             'assigned_to' => $this->userSelect,
             'assigned_by' => $id = Auth::id(),
         ]);
-        // dd($task);
+        event(new CreateTask($task));
+        $this->dispatch('created-tasks');
     }
 
-    #[Computed]
-    public function loadTasks():Collection
+    #[On('created-tasks')]
+    public function loadTasks()
     {
 
-        return Task::where('assigned_by', Auth::id())
+        return $this->tasks=Task::where('assigned_by', Auth::id())
+            ->orwhere('assigned_to', Auth::id())
             ->latest()
             ->get();
     }
@@ -52,4 +56,7 @@ class Tasks extends Component
     {
         return view('livewire.tasks.tasks');
     }
+
+
+
 }
